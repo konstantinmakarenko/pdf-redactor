@@ -1,3 +1,4 @@
+# Docker-образ собирает и запускает приложение внутри контейнера.
 FROM python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1

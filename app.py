@@ -1,3 +1,8 @@
+"""
+FastAPI-сервис для удаления цены договора из PDF.
+Поиск работает по текстовому слою документа и координатам PyMuPDF.
+"""
+
 import json
 import re
 import tempfile
@@ -22,10 +27,12 @@ MARKER_RE = re.compile(
 
 
 def normalize(text: str) -> str:
+    """Нормализует пробелы, чтобы поиск по PDF был устойчивее."""
     return re.sub(r"\s+", " ", (text or "").replace("\u00a0", " ")).strip()
 
 
 def rect_for_text(page: fitz.Page, text: str) -> list[fitz.Rect]:
+    """Ищет координаты текста с обычными и неразрывными пробелами."""
     variants = [text, text.replace(" ", "\u00a0"), text.replace("\u00a0", " ")]
     rects: list[fitz.Rect] = []
     for value in variants:
@@ -35,6 +42,7 @@ def rect_for_text(page: fitz.Page, text: str) -> list[fitz.Rect]:
 
 
 def line_candidates(page: fitz.Page) -> list[tuple[str, fitz.Rect]]:
+    """Собирает строки PDF вместе с их координатами."""
     result: list[tuple[str, fitz.Rect]] = []
     data = page.get_text("dict")
 
@@ -58,6 +66,7 @@ def line_candidates(page: fitz.Page) -> list[tuple[str, fitz.Rect]]:
 
 
 def add_black_redaction(page: fitz.Page, rect: fitz.Rect) -> fitz.Rect:
+    """Добавляет чёрную область редактирования с небольшим запасом."""
     pad = 1.5
     safe = fitz.Rect(rect.x0 - pad, rect.y0 - pad, rect.x1 + pad, rect.y1 + pad)
     page.add_redact_annot(safe, fill=(0, 0, 0))
@@ -65,6 +74,7 @@ def add_black_redaction(page: fitz.Page, rect: fitz.Rect) -> fitz.Rect:
 
 
 def redact_pdf(input_path: Path, output_path: Path) -> dict:
+    """Находит суммы рядом с маркерами цены и сохраняет очищенный PDF."""
     redactions = []
     doc = fitz.open(input_path)
 
@@ -137,11 +147,13 @@ def redact_pdf(input_path: Path, output_path: Path) -> dict:
 
 @app.get("/health")
 def health() -> dict:
+    """Возвращает простой признак, что API запущен."""
     return {"ok": True}
 
 
 @app.post("/redact")
 async def redact(file: UploadFile = File(...)) -> Response:
+    """Принимает PDF, редактирует его и возвращает обработанный файл."""
     filename = file.filename or "contract.pdf"
     if not filename.lower().endswith(".pdf"):
         raise HTTPException(status_code=400, detail={"code": "NOT_PDF", "message": "Only PDF files are supported."})

@@ -39,8 +39,8 @@ instance/
 *~
 .DS_Store
 
-# Migrations (но мы их будем хранить в Git)
-# migrations/  # Раскомментировать, если не хотите хранить миграции
+# Migrations 
+# migrations/  
 
 # CI/CD
 *.tmp
